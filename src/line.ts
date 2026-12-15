@@ -105,10 +105,15 @@ export interface SendResult {
 }
 
 export class LineClient {
+  private readonly accessToken: string;
+
   constructor(
-    private readonly accessToken: string,
+    accessToken: string,
     private readonly baseUrl: string = "https://api.line.me",
-  ) {}
+  ) {
+    // Tolerate copy-paste slips: surrounding spaces/newlines or a pasted "Bearer " prefix.
+    this.accessToken = accessToken.trim().replace(/^Bearer\s+/i, "");
+  }
 
   private async call(
     method: string,
