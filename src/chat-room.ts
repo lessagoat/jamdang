@@ -4,6 +4,7 @@ import {
   FAILED_TEXT,
   groupRuns,
   HELP_TEXT,
+  JOIN_TEXT,
   layoutBubbles,
   nextAlarmTime,
   parseCommand,
@@ -37,6 +38,7 @@ const NAMES = "names";
 const PAUSED = "paused";
 const SEEN = "seen";
 const UNSENT = "unsent";
+const APPROVED = "approved";
 
 /**
  * One instance per LINE chat. Collects messages for a moment, then translates them
@@ -47,9 +49,49 @@ export class ChatRoom extends DurableObject<Env> {
     return new LineClient(this.env.LINE_CHANNEL_ACCESS_TOKEN, this.env.LINE_API_BASE || undefined);
   }
 
+  /**
+   * Owner lock. With OWNER_USER_IDS set, the bot only works in chats an owner is in:
+   * a chat is approved once LINE confirms an owner is a member, or an owner speaks.
+   * Anything else is ignored, so strangers can't spend the owner's API credits.
+   */
+  private async isApproved(senderId?: string): Promise<boolean> {
+    const owners = readConfig(this.env).owners;
+    if (owners.length === 0) return true;
+    if (await this.ctx.storage.get<boolean>(APPROVED)) return true;
+    if (senderId && owners.includes(senderId)) {
+      await this.ctx.storage.put(APPROVED, true);
+      return true;
+    }
+    return false;
+  }
+
+  /** The bot was invited into a group or multi-person chat. */
+  async joined(chat: ChatRef, replyToken: string): Promise<void> {
+    const storage = this.ctx.storage;
+    // A fresh start, in case anything was left from an earlier stay.
+    await storage.deleteAlarm();
+    await storage.deleteAll();
+    await storage.put(CHAT, chat);
+
+    const owners = readConfig(this.env).owners;
+    if (owners.length > 0) {
+      const line = this.line();
+      const present = await Promise.all(owners.map((id) => line.isMember(chat, id)));
+      if (!present.some(Boolean)) {
+        // Not confirmed: stay silent. An owner's first message will approve the chat.
+        console.log("joined a chat without a confirmed owner; staying quiet", chat.type);
+        return;
+      }
+      await storage.put(APPROVED, true);
+    }
+    const res = await this.line().reply(replyToken, [{ type: "text", text: JOIN_TEXT }]);
+    if (!res.ok) console.warn("join greeting failed", res.status, res.body);
+  }
+
   /** Called by the webhook for every text message. */
   async receiveText(msg: IncomingText): Promise<void> {
     const storage = this.ctx.storage;
+    if (!(await this.isApproved(msg.userId))) return;
     await storage.put(CHAT, msg.chat);
 
     const command = parseCommand(msg.text);

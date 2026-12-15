@@ -45,6 +45,7 @@ describe("readConfig", () => {
       historySize: 30,
       showNotes: true,
       pushFallback: true,
+      owners: [],
     });
   });
   it("reads overrides and rejects junk", () => {
@@ -53,6 +54,9 @@ describe("readConfig", () => {
     expect(c.effort).toBeNull();
     expect(c.showNotes).toBe(false);
     expect(c.historySize).toBe(30);
+  });
+  it("reads owner ids separated by commas, spaces or newlines", () => {
+    expect(readConfig({ OWNER_USER_IDS: " U111, U222\nU333 " }).owners).toEqual(["U111", "U222", "U333"]);
   });
   it("never lets the max wait be shorter than the delay", () => {
     expect(readConfig({ BATCH_DELAY_MS: "5000", BATCH_MAX_WAIT_MS: "1000" }).batchMaxWaitMs).toBe(5000);

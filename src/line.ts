@@ -150,18 +150,20 @@ export class LineClient {
     );
   }
 
-  /** Display name of a chat member, or null if LINE won't tell us. */
-  async displayName(chat: ChatRef, userId: string): Promise<string | null> {
+  private memberPath(chat: ChatRef, userId: string): string {
     const uid = encodeURIComponent(userId);
     const cid = encodeURIComponent(chat.id);
-    const path =
-      chat.type === "group"
-        ? `/v2/bot/group/${cid}/member/${uid}`
-        : chat.type === "room"
-          ? `/v2/bot/room/${cid}/member/${uid}`
-          : `/v2/bot/profile/${uid}`;
+    return chat.type === "group"
+      ? `/v2/bot/group/${cid}/member/${uid}`
+      : chat.type === "room"
+        ? `/v2/bot/room/${cid}/member/${uid}`
+        : `/v2/bot/profile/${uid}`;
+  }
+
+  /** Display name of a chat member, or null if LINE won't tell us. */
+  async displayName(chat: ChatRef, userId: string): Promise<string | null> {
     try {
-      const res = await this.call("GET", path);
+      const res = await this.call("GET", this.memberPath(chat, userId));
       if (!res.ok) return null;
       const profile = JSON.parse(res.body) as { displayName?: unknown };
       return typeof profile.displayName === "string" && profile.displayName.trim()
@@ -169,6 +171,16 @@ export class LineClient {
         : null;
     } catch {
       return null;
+    }
+  }
+
+  /** True only when LINE confirms this user is in the chat. */
+  async isMember(chat: ChatRef, userId: string): Promise<boolean> {
+    if (chat.type === "user") return chat.id === userId;
+    try {
+      return (await this.call("GET", this.memberPath(chat, userId))).ok;
+    } catch {
+      return false;
     }
   }
 }

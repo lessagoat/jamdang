@@ -1,10 +1,7 @@
-import { HELP_TEXT } from "./batch";
 import type { Env } from "./env";
-import { chatFromSource, LineClient, verifySignature, type WebhookBody, type WebhookEvent } from "./line";
+import { chatFromSource, verifySignature, type WebhookBody, type WebhookEvent } from "./line";
 
 export { ChatRoom } from "./chat-room";
-
-const JOIN_TEXT = `안녕하세요! 👋\n${HELP_TEXT}`;
 
 async function handleEvent(event: WebhookEvent, env: Env): Promise<void> {
   // Another channel (e.g. a chat tool) owns the account while in standby; stay quiet.
@@ -33,10 +30,7 @@ async function handleEvent(event: WebhookEvent, env: Env): Promise<void> {
       return;
     }
     case "join": {
-      if (!event.replyToken) return;
-      const line = new LineClient(env.LINE_CHANNEL_ACCESS_TOKEN, env.LINE_API_BASE || undefined);
-      const res = await line.reply(event.replyToken, [{ type: "text", text: JOIN_TEXT }]);
-      if (!res.ok) console.warn("join greeting failed", res.status, res.body);
+      if (event.replyToken) await room().joined(chat, event.replyToken);
       return;
     }
     case "leave": {

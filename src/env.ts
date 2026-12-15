@@ -7,6 +7,8 @@ export interface Env {
   LINE_CHANNEL_SECRET: string;
   LINE_CHANNEL_ACCESS_TOKEN: string;
   ANTHROPIC_API_KEY: string;
+  /** Owner lock: LINE user IDs allowed to use the bot (comma separated). Empty = anyone. */
+  OWNER_USER_IDS?: string;
 
   // Plain settings (wrangler.jsonc "vars")
   CLAUDE_MODEL?: string;
@@ -32,6 +34,8 @@ export interface Config {
   historySize: number;
   showNotes: boolean;
   pushFallback: boolean;
+  /** LINE user IDs of the owners. Empty means anyone may use the bot. */
+  owners: string[];
 }
 
 const EFFORTS: readonly string[] = ["low", "medium", "high", "xhigh", "max"];
@@ -60,5 +64,9 @@ export function readConfig(env: Partial<Env>): Config {
     historySize: int(env.HISTORY_SIZE, 30, 0, 200),
     showNotes: bool(env.SHOW_NOTES, true),
     pushFallback: bool(env.PUSH_FALLBACK, true),
+    owners: (env.OWNER_USER_IDS ?? "")
+      .split(/[\s,]+/)
+      .map((id) => id.trim())
+      .filter(Boolean),
   };
 }

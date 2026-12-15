@@ -50,6 +50,8 @@ export const HELP_TEXT = [
   "/关闭 · /开启 · /帮助",
 ].join("\n");
 
+export const JOIN_TEXT = `안녕하세요! 👋\n${HELP_TEXT}`;
+
 export const PAUSED_TEXT = "⏸ 번역을 멈췄어요. 다시 켜려면 /켜기\n⏸ 翻译已暂停。重新开启：/开启";
 export const RESUMED_TEXT = "▶️ 번역을 다시 시작해요.\n▶️ 翻译已重新开启。";
 export const FAILED_TEXT = "⚠️ 번역에 실패했어요. 잠시 후 다시 보내주세요.\n⚠️ 翻译失败，请稍后再发一次。";
