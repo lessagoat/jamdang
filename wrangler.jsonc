@@ -1,0 +1,30 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Cloudflare 대시보드의 Worker 이름과 같아야 해요.
+  "name": "jamdang",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "durable_objects": {
+    "bindings": [{ "name": "CHAT_ROOM", "class_name": "ChatRoom" }]
+  },
+  // 무료 플랜에서는 SQLite 기반 Durable Object만 쓸 수 있어요.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ChatRoom"] }],
+  // 비밀이 아닌 설정값. 비밀값(LINE 토큰, Claude API 키)은 대시보드에서 Secret으로 넣어요.
+  "vars": {
+    // 번역에 쓸 Claude 모델. 더 좋은 번역: "claude-sonnet-5-5" 또는 "claude-opus-5-5"
+    "CLAUDE_MODEL": "claude-haiku-5-5",
+    // low / medium / high. 낮을수록 빠르고 싸요.
+    "CLAUDE_EFFORT": "low",
+    // 연달아 보낸 메시지를 모으는 시간(밀리초). 마지막 메시지 후 이만큼 조용하면 번역해요.
+    "BATCH_DELAY_MS": "2000",
+    // 메시지가 계속 와도 첫 메시지 후 이 시간이 지나면 일단 번역해요.
+    "BATCH_MAX_WAIT_MS": "6000",
+    // 번역할 때 같이 참고하는 최근 대화 개수
+    "HISTORY_SIZE": "30",
+    // 오해하기 쉬운 표현에 짧은 설명(💡)을 붙일지
+    "SHOW_NOTES": "true",
+    // 답장 토큰이 만료됐을 때 푸시 메시지로 대신 보낼지 (푸시는 무료 메시지 한도에 포함돼요)
+    "PUSH_FALLBACK": "true"
+  },
+  "observability": { "enabled": true }
+}

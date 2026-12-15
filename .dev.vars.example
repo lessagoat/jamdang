@@ -1,0 +1,5 @@
+# 로컬에서 `npx wrangler dev`로 돌려볼 때만 필요해요.
+# 이 파일을 .dev.vars로 복사하고 값을 채우세요. (.dev.vars는 git에 올라가지 않아요)
+LINE_CHANNEL_SECRET=
+LINE_CHANNEL_ACCESS_TOKEN=
+ANTHROPIC_API_KEY=
